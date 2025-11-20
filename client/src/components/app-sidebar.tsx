@@ -1,4 +1,4 @@
-import { FolderOpen, Settings, Upload, Shield } from "lucide-react";
+import { FolderOpen, Settings, Shield, FileUp } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import {
   Sidebar,
@@ -22,9 +22,9 @@ export function AppSidebar() {
       icon: FolderOpen,
     },
     {
-      title: "Upload Document",
-      url: `/dxc-apm/${account}/upload`,
-      icon: Upload,
+      title: "Upload PWO (PMO)",
+      url: `/dxc-apm/${account}/pmo/upload-project`,
+      icon: FileUp,
     },
     {
       title: "Extraction Rules",

@@ -37,7 +37,7 @@ export function AppSidebar() {
       adminOnly: false,
     },
     {
-      title: "Admin Panel",
+      title: "Admin",
       url: `/dxc-apm/${account}/admin`,
       icon: Shield,
       adminOnly: true,

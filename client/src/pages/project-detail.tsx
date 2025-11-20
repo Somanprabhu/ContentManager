@@ -176,6 +176,7 @@ export default function ProjectDetail() {
           <TabsTrigger value="requirements" data-testid="tab-requirements">Requirements</TabsTrigger>
           <TabsTrigger value="stakeholders" data-testid="tab-stakeholders">Stakeholders</TabsTrigger>
           <TabsTrigger value="milestones" data-testid="tab-milestones">Milestones</TabsTrigger>
+          <TabsTrigger value="document-preview" data-testid="tab-document-preview">Document Preview</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -236,6 +237,106 @@ export default function ProjectDetail() {
 
         <TabsContent value="milestones">
           <MilestonesTable milestones={mockProject.milestones} />
+        </TabsContent>
+
+        <TabsContent value="document-preview">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Project Document Preview
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 border rounded-md bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium" data-testid="text-document-name">
+                        {mockProject.projectName} - Project Charter.pdf
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Uploaded: {mockProject.plannedStartDate}
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="outline" size="sm" className="gap-2" data-testid="button-view-document">
+                    <FileText className="h-4 w-4" />
+                    View Full Document
+                  </Button>
+                </div>
+
+                <div className="border rounded-lg overflow-hidden bg-white dark:bg-muted/20">
+                  <div className="p-6 space-y-4 max-h-[600px] overflow-y-auto">
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">Executive Summary</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        This project aims to migrate HPE's legacy applications to a modern cloud infrastructure, 
+                        ensuring zero downtime and implementing comprehensive disaster recovery solutions. The initiative 
+                        will leverage Azure Kubernetes Service (AKS) for containerized workloads and integrate seamlessly 
+                        with existing CI/CD pipelines.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">Project Objectives</h3>
+                      <ul className="space-y-2 text-sm text-muted-foreground">
+                        {mockProject.businessRequirements.map((req, index) => (
+                          <li key={index} className="flex gap-2">
+                            <span className="text-primary">•</span>
+                            <span>{req}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">Technical Approach</h3>
+                      <ul className="space-y-2 text-sm text-muted-foreground">
+                        {mockProject.technicalSpecs.map((spec, index) => (
+                          <li key={index} className="flex gap-2">
+                            <span className="text-primary">•</span>
+                            <span className="font-mono">{spec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">Timeline & Budget</h3>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <p className="text-muted-foreground">Project Duration</p>
+                          <p className="font-medium">{mockProject.plannedDuration}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Total Budget</p>
+                          <p className="font-medium font-mono">{mockProject.budget}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Start Date</p>
+                          <p className="font-medium">{mockProject.plannedStartDate}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">End Date</p>
+                          <p className="font-medium">{mockProject.plannedEndDate}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t">
+                      <p className="text-xs text-muted-foreground text-center">
+                        This is a preview of the uploaded project document. Download the full document for complete details.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

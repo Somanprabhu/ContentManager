@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ChevronLeft, Upload, FileText, CheckCircle } from "lucide-react";
+import { ChevronLeft, Upload, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
@@ -71,43 +71,6 @@ export default function UploadProject() {
     uploadMutation.mutate({ documentContent, documentName });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!documentName) {
-      setDocumentName(file.name);
-    }
-
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const response = await fetch('/api/parse-document', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to parse document');
-      }
-
-      const { text } = await response.json();
-      setDocumentContent(text);
-      
-      toast({
-        title: "File loaded",
-        description: `Successfully extracted text from ${file.name}`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to parse document file. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -121,10 +84,10 @@ export default function UploadProject() {
         </Button>
         <div className="flex-1">
           <h1 className="text-3xl font-bold" data-testid="text-page-title">
-            Upload Project Document
+            Upload PWO
           </h1>
           <p className="text-muted-foreground mt-1">
-            Upload and automatically extract project details from PWO/specification documents
+            Paste PWO/specification document content to automatically extract project details
           </p>
         </div>
       </div>
@@ -165,10 +128,10 @@ export default function UploadProject() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
-            Document Upload
+            PWO Document Upload
           </CardTitle>
           <CardDescription>
-            Paste document content or upload a text/markdown file. The system will automatically extract:
+            Paste PWO/specification document content below. The system will automatically extract:
             Project Name, PWO Number, Client, Status, Dates, Budget, Stakeholders, Requirements, and Milestones.
           </CardDescription>
         </CardHeader>
@@ -178,28 +141,11 @@ export default function UploadProject() {
               <Label htmlFor="document-name">Document Name</Label>
               <Input
                 id="document-name"
-                placeholder="e.g., HPE_Project_PWO_2024.txt"
+                placeholder="e.g., HPE_Project_PWO_1626865_v4"
                 value={documentName}
                 onChange={(e) => setDocumentName(e.target.value)}
                 data-testid="input-document-name"
               />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="file-upload">Upload File (Optional)</Label>
-              <div className="flex items-center gap-4">
-                <Input
-                  id="file-upload"
-                  type="file"
-                  accept=".pdf,.doc,.docx"
-                  onChange={handleFileUpload}
-                  data-testid="input-file-upload"
-                />
-                <FileText className="h-5 w-5 text-muted-foreground" />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Supported formats: PDF, Word (.doc, .docx)
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -213,7 +159,7 @@ export default function UploadProject() {
                 data-testid="textarea-document-content"
               />
               <p className="text-xs text-muted-foreground">
-                Expected format: Markdown with headings (# Project Name, ## Stakeholders, etc.)
+                Paste the complete document content including project details, stakeholders table, milestones table, and requirements.
               </p>
             </div>
 
@@ -223,7 +169,7 @@ export default function UploadProject() {
                 disabled={uploadMutation.isPending || !documentContent.trim()}
                 data-testid="button-upload"
               >
-                {uploadMutation.isPending ? "Processing..." : "Upload & Parse Document"}
+                {uploadMutation.isPending ? "Processing..." : "Upload & Parse PWO"}
               </Button>
               <Button
                 type="button"

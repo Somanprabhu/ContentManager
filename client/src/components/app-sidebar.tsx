@@ -27,7 +27,7 @@ export function AppSidebar() {
       icon: Upload,
     },
     {
-      title: "Upload Project (PMO)",
+      title: "Upload PWO (PMO)",
       url: `/dxc-apm/${account}/pmo/upload-project`,
       icon: FileUp,
     },

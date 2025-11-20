@@ -22,9 +22,16 @@ export function parseProjectDocument(content: string, accountName: string): Pars
   let inStakeholdersTable = false;
   let inMilestonesTable = false;
   let foundFirstLine = false;
+  let tableBuffer: string[] = [];
+  let skipNextLines = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
+    
+    if (skipNextLines > 0) {
+      skipNextLines--;
+      continue;
+    }
     
     if (!foundFirstLine && line && !project.projectName) {
       foundFirstLine = true;
@@ -69,6 +76,8 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       sectionContent = [];
       inStakeholdersTable = true;
       inMilestonesTable = false;
+      tableBuffer = [];
+      skipNextLines = 0;
     }
     else if (line.match(/^(##\s*)?Business Requirements/i)) {
       if (currentSection && sectionContent.length > 0) {
@@ -76,6 +85,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       }
       currentSection = 'businessRequirements';
       sectionContent = [];
+      tableBuffer = [];
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
@@ -132,6 +142,8 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       sectionContent = [];
       inStakeholdersTable = false;
       inMilestonesTable = true;
+      tableBuffer = [];
+      skipNextLines = 0;
     }
     else if (line.startsWith('##')) {
       if (currentSection && sectionContent.length > 0) {
@@ -143,16 +155,60 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inMilestonesTable = false;
     }
     else if (line.length > 0) {
-      if (inStakeholdersTable && line.includes('|')) {
-        const stakeholder = parseStakeholderRow(line);
-        if (stakeholder) {
-          stakeholders.push(stakeholder);
+      if (inStakeholdersTable) {
+        if (line.toLowerCase().startsWith('note:') || line.toLowerCase().includes('uat is owned')) {
+          continue;
+        }
+        const isHeader = line.toLowerCase() === 'org' || 
+                        line.toLowerCase() === 'name' || 
+                        line.toLowerCase() === 'role' || 
+                        line.toLowerCase() === 'email';
+        if (isHeader) {
+          continue;
+        }
+        if (line.includes('|')) {
+          const stakeholder = parseStakeholderRow(line);
+          if (stakeholder) {
+            stakeholders.push(stakeholder);
+          }
+        } else {
+          tableBuffer.push(line);
+          if (tableBuffer.length === 4) {
+            const stakeholder = parseStakeholderFromLines(tableBuffer);
+            if (stakeholder) {
+              stakeholders.push(stakeholder);
+            }
+            tableBuffer = [];
+          }
         }
       }
-      else if (inMilestonesTable && line.includes('|')) {
-        const milestone = parseMilestoneRow(line);
-        if (milestone) {
-          milestones.push(milestone);
+      else if (inMilestonesTable) {
+        if (line.toLowerCase().startsWith('note:')) {
+          continue;
+        }
+        const isHeader = line.toLowerCase() === 'milestone' || 
+                        line.toLowerCase() === 'planned date' || 
+                        line.toLowerCase() === 'acceptance criteria' || 
+                        line.toLowerCase() === 'owner' || 
+                        line.toLowerCase() === 'payment %' || 
+                        line.toLowerCase() === 'amount';
+        if (isHeader) {
+          continue;
+        }
+        if (line.includes('|')) {
+          const milestone = parseMilestoneRow(line);
+          if (milestone) {
+            milestones.push(milestone);
+          }
+        } else {
+          tableBuffer.push(line);
+          if (tableBuffer.length === 6) {
+            const milestone = parseMilestoneFromLines(tableBuffer);
+            if (milestone) {
+              milestones.push(milestone);
+            }
+            tableBuffer = [];
+          }
         }
       }
       else if (currentSection && !line.startsWith('|')) {
@@ -197,6 +253,22 @@ function saveSection(section: string, content: string[], project: Partial<Insert
   }
 }
 
+function parseStakeholderFromLines(lines: string[]): Partial<InsertStakeholder> | null {
+  if (lines.length < 4) return null;
+  
+  const [org, name, role, email] = lines.map(l => l.trim());
+  
+  if (!email || !email.includes('@')) {
+    return null;
+  }
+  
+  if (org.toLowerCase().includes('org') || name.toLowerCase().includes('name')) {
+    return null;
+  }
+
+  return { org, name, role, email };
+}
+
 function parseStakeholderRow(line: string): Partial<InsertStakeholder> | null {
   const parts = line.split('|').map(p => p.trim()).filter(p => p.length > 0);
   
@@ -217,6 +289,32 @@ function parseStakeholderRow(line: string): Partial<InsertStakeholder> | null {
     name: parts[1],
     role: parts[2],
     email: parts[3],
+  };
+}
+
+function parseMilestoneFromLines(lines: string[]): Partial<InsertMilestone> | null {
+  if (lines.length < 6) return null;
+  
+  const [milestone, plannedDate, acceptanceCriteria, owner, paymentPercentStr, amount] = lines.map(l => l.trim());
+  
+  if (milestone.toLowerCase().includes('milestone') || plannedDate.toLowerCase().includes('date')) {
+    return null;
+  }
+  
+  const paymentPercent = parseInt(paymentPercentStr.replace('%', '').trim()) || 0;
+  
+  if (!milestone || !plannedDate || !acceptanceCriteria || !owner || !amount) {
+    return null;
+  }
+
+  return {
+    milestone,
+    plannedDate,
+    acceptanceCriteria,
+    owner,
+    paymentPercent,
+    amount,
+    status: 'pending',
   };
 }
 

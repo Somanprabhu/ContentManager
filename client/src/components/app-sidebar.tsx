@@ -1,5 +1,5 @@
-import { FileText, FolderOpen, Settings, Upload } from "lucide-react";
-import { Link } from "wouter";
+import { FolderOpen, Settings, Upload } from "lucide-react";
+import { Link, useRoute } from "wouter";
 import {
   Sidebar,
   SidebarContent,
@@ -11,31 +11,34 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-const menuItems = [
-  {
-    title: "All Projects",
-    url: "/",
-    icon: FolderOpen,
-  },
-  {
-    title: "Upload Document",
-    url: "/upload",
-    icon: Upload,
-  },
-  {
-    title: "Extraction Rules",
-    url: "/rules",
-    icon: Settings,
-  },
-];
-
 export function AppSidebar() {
+  const [, params] = useRoute("/dxc-apm/:account/*?");
+  const account = params?.account || "hpe";
+
+  const menuItems = [
+    {
+      title: "All Projects",
+      url: `/dxc-apm/${account}`,
+      icon: FolderOpen,
+    },
+    {
+      title: "Upload Document",
+      url: `/dxc-apm/${account}/upload`,
+      icon: Upload,
+    },
+    {
+      title: "Extraction Rules",
+      url: `/dxc-apm/${account}/rules`,
+      icon: Settings,
+    },
+  ];
+
   return (
     <Sidebar>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs font-medium uppercase tracking-wide">
-            Navigation
+            {account.toUpperCase()} Account
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>

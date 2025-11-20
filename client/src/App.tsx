@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,10 +16,13 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/upload" component={Upload} />
-      <Route path="/rules" component={Rules} />
-      <Route path="/project/:id" component={ProjectDetail} />
+      <Route path="/">
+        <Redirect to="/dxc-apm/hpe" />
+      </Route>
+      <Route path="/dxc-apm/:account" component={Dashboard} />
+      <Route path="/dxc-apm/:account/upload" component={Upload} />
+      <Route path="/dxc-apm/:account/rules" component={Rules} />
+      <Route path="/dxc-apm/:account/project/:id" component={ProjectDetail} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -44,9 +47,9 @@ export default function App() {
                     <SidebarTrigger data-testid="button-sidebar-toggle" />
                     <div className="flex items-center gap-2">
                       <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
-                        <span className="text-primary-foreground font-bold text-sm">CM</span>
+                        <span className="text-primary-foreground font-bold text-sm">DXC</span>
                       </div>
-                      <h1 className="font-semibold text-lg">Client Management CMS</h1>
+                      <h1 className="font-semibold text-lg">DXC Account Portfolio Management</h1>
                     </div>
                   </div>
                   <ThemeToggle />

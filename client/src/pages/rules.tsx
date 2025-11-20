@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRoute } from "wouter";
 import { RuleEditor, type ExtractionRule } from "@/components/rule-editor";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +39,8 @@ const initialRules: ExtractionRule[] = [
 ];
 
 export default function Rules() {
+  const [, params] = useRoute("/dxc-apm/:account/rules");
+  const account = params?.account || "hpe";
   const { toast } = useToast();
   const [rules, setRules] = useState<ExtractionRule[]>(initialRules);
 
@@ -87,7 +90,7 @@ export default function Rules() {
         <div>
           <h1 className="text-3xl font-bold" data-testid="text-page-title">Extraction Rules</h1>
           <p className="text-muted-foreground mt-1">
-            Configure how data is extracted from uploaded documents
+            Configure data extraction for {account.toUpperCase()} account documents
           </p>
         </div>
         <Button onClick={handleSave} data-testid="button-save-rules">

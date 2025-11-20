@@ -87,12 +87,13 @@ const mockProject = {
 };
 
 export default function ProjectDetail() {
-  const [, params] = useRoute("/project/:id");
+  const [, params] = useRoute("/dxc-apm/:account/project/:id");
+  const account = params?.account || "hpe";
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/">
+        <Link href={`/dxc-apm/${account}`}>
           <Button variant="ghost" size="icon" data-testid="button-back">
             <ChevronLeft className="h-5 w-5" />
           </Button>

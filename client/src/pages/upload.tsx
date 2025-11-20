@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { UploadZone } from "@/components/upload-zone";
 import { ExtractionPreview } from "@/components/extraction-preview";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,8 @@ const mockExtractedFields = [
 
 export default function Upload() {
   const [, setLocation] = useLocation();
+  const [, params] = useRoute("/dxc-apm/:account/upload");
+  const account = params?.account || "hpe";
   const { toast } = useToast();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -109,7 +111,7 @@ export default function Upload() {
       description: "Document and extracted data have been saved successfully.",
     });
     setTimeout(() => {
-      setLocation("/");
+      setLocation(`/dxc-apm/${account}`);
     }, 1000);
   };
 
@@ -118,7 +120,7 @@ export default function Upload() {
       <div>
         <h1 className="text-3xl font-bold" data-testid="text-page-title">Upload Document</h1>
         <p className="text-muted-foreground mt-1">
-          Upload a project document for automatic data extraction
+          Upload a project document for {account.toUpperCase()} account
         </p>
       </div>
 
@@ -165,7 +167,7 @@ export default function Upload() {
             onFieldChange={handleFieldChange}
           />
           <div className="flex gap-4 justify-end">
-            <Button variant="outline" onClick={() => setLocation("/")} data-testid="button-cancel">
+            <Button variant="outline" onClick={() => setLocation(`/dxc-apm/${account}`)} data-testid="button-cancel">
               Cancel
             </Button>
             <Button onClick={handleSave} data-testid="button-save">

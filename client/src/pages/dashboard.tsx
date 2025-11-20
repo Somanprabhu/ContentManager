@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DocumentCard } from "@/components/document-card";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, HelpCircle } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
   SelectContent,
@@ -72,8 +74,11 @@ const mockDocuments = [
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
+  const [, params] = useRoute("/dxc-apm/:account");
+  const account = params?.account || "hpe";
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [showFaq, setShowFaq] = useState(false);
 
   const filteredDocuments = mockDocuments.filter((doc) => {
     const matchesSearch =
@@ -87,12 +92,53 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold" data-testid="text-page-title">All Projects</h1>
-        <p className="text-muted-foreground mt-1">
-          Manage and track all your client project documents
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">
+            {account.toUpperCase()} Account Projects
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Manage and track all project documents for {account.toUpperCase()}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setShowFaq(!showFaq)}
+          data-testid="button-toggle-faq"
+        >
+          <HelpCircle className="h-5 w-5" />
+        </Button>
       </div>
+
+      <Collapsible open={showFaq} onOpenChange={setShowFaq}>
+        <CollapsibleContent>
+          <Card className="bg-accent/50">
+            <CardHeader>
+              <CardTitle className="text-lg">Adding New Accounts</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div>
+                <p className="font-medium mb-2">How to add a new account:</p>
+                <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
+                  <li>Navigate to the account URL: <code className="bg-background px-2 py-0.5 rounded text-xs">/dxc-apm/[account-name]</code></li>
+                  <li>Replace <code className="bg-background px-2 py-0.5 rounded text-xs">[account-name]</code> with your client name (e.g., microsoft, oracle, cisco)</li>
+                  <li>The system will automatically create the account structure</li>
+                  <li>Upload documents and configure extraction rules specific to that account</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-medium mb-2">Examples:</p>
+                <ul className="space-y-1 text-muted-foreground">
+                  <li><code className="bg-background px-2 py-0.5 rounded text-xs">/dxc-apm/hpe</code> - HPE Enterprise account</li>
+                  <li><code className="bg-background px-2 py-0.5 rounded text-xs">/dxc-apm/microsoft</code> - Microsoft account</li>
+                  <li><code className="bg-background px-2 py-0.5 rounded text-xs">/dxc-apm/oracle</code> - Oracle account</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        </CollapsibleContent>
+      </Collapsible>
 
       <div className="flex flex-wrap gap-4 items-center">
         <div className="relative flex-1 min-w-64">
@@ -120,7 +166,7 @@ export default function Dashboard() {
           </Select>
         </div>
         <Button
-          onClick={() => setLocation("/upload")}
+          onClick={() => setLocation(`/dxc-apm/${account}/upload`)}
           data-testid="button-upload-document"
         >
           Upload Document
@@ -137,7 +183,7 @@ export default function Dashboard() {
             <DocumentCard
               key={doc.id}
               {...doc}
-              onView={() => setLocation(`/project/${doc.id}`)}
+              onView={() => setLocation(`/dxc-apm/${account}/project/${doc.id}`)}
             />
           ))}
         </div>

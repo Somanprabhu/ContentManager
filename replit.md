@@ -10,6 +10,17 @@ The system serves as a centralized hub for managing client accounts (starting wi
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+**November 20, 2025**
+- Added comprehensive README.md with local setup instructions for GitHub and VSCode
+- Created .env.example file with required environment variables
+- Updated .gitignore to exclude .env files
+- Upload PWO page updated to file upload only (removed textarea)
+- Document parser enhanced to handle Word documents with plain text table format (cells on separate lines)
+- Fixed stakeholder and milestone extraction to skip header rows intelligently
+- Removed "Upload Document" from sidebar navigation
+
 ## System Architecture
 
 ### Frontend Architecture

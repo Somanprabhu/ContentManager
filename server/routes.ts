@@ -230,23 +230,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Expected array of employees" });
       }
       
-      // Filter out duplicates
-      const uniqueEmployees: any[] = [];
+      const validEmployees: any[] = [];
+      const errors: Array<{ index: number; employeeId?: string; issues: string[] }> = [];
       const seenIds = new Set<string>();
+      let skippedDuplicates = 0;
       
-      for (const emp of employeeList) {
-        const existing = await storage.getEmployeeByEmployeeId(emp.employeeId);
-        if (!existing && !seenIds.has(emp.employeeId)) {
-          uniqueEmployees.push(emp);
-          seenIds.add(emp.employeeId);
+      for (let i = 0; i < employeeList.length; i++) {
+        const emp = employeeList[i];
+        
+        // Validate schema
+        const validationResult = insertEmployeeSchema.safeParse(emp);
+        
+        if (!validationResult.success) {
+          // Collect validation errors
+          const issues = validationResult.error.errors.map(err => 
+            `${err.path.join('.')}: ${err.message}`
+          );
+          errors.push({
+            index: i + 1,
+            employeeId: emp.employeeId,
+            issues
+          });
+          continue;
         }
+        
+        // Check for duplicate employee IDs in database
+        const existing = await storage.getEmployeeByEmployeeId(emp.employeeId);
+        if (existing) {
+          errors.push({
+            index: i + 1,
+            employeeId: emp.employeeId,
+            issues: ["Employee ID already exists in database"]
+          });
+          skippedDuplicates++;
+          continue;
+        }
+        
+        // Check for duplicate within this batch
+        if (seenIds.has(emp.employeeId)) {
+          errors.push({
+            index: i + 1,
+            employeeId: emp.employeeId,
+            issues: ["Duplicate employee ID within upload batch"]
+          });
+          continue;
+        }
+        
+        seenIds.add(emp.employeeId);
+        validEmployees.push(validationResult.data);
       }
       
-      const created = await storage.bulkCreateEmployees(uniqueEmployees);
+      // Create valid employees
+      const created = validEmployees.length > 0 
+        ? await storage.bulkCreateEmployees(validEmployees)
+        : [];
+      
       res.json({ 
         created: created.length,
-        skipped: employeeList.length - created.length,
-        employees: created 
+        skipped: skippedDuplicates,
+        employees: created,
+        errors: errors.length > 0 ? errors : undefined
       });
     } catch (error) {
       res.status(400).json({ error: "Failed to create employees" });

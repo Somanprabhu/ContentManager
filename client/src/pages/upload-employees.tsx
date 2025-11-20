@@ -16,6 +16,7 @@ export default function UploadEmployees() {
   const [uploadStatus, setUploadStatus] = useState<{
     created: number;
     skipped: number;
+    errors?: Array<{ index: number; employeeId?: string; issues: string[] }>;
   } | null>(null);
   const { toast } = useToast();
 
@@ -139,10 +140,21 @@ export default function UploadEmployees() {
       setUploadStatus({
         created: data.created,
         skipped: data.skipped,
+        errors: data.errors,
       });
+      
+      const hasErrors = data.errors && data.errors.length > 0;
+      const title = hasErrors 
+        ? "Upload Completed with Errors" 
+        : "Upload Successful";
+      const description = hasErrors
+        ? `Created ${data.created} employees, skipped ${data.skipped} duplicates, ${data.errors.length} rows had errors`
+        : `Created ${data.created} employees, skipped ${data.skipped} duplicates`;
+      
       toast({
-        title: "Upload Successful",
-        description: `Created ${data.created} employees, skipped ${data.skipped} duplicates`,
+        title,
+        description,
+        variant: hasErrors ? "destructive" : "default",
       });
     },
     onError: (error: any) => {
@@ -254,28 +266,85 @@ export default function UploadEmployees() {
             )}
 
             {uploadStatus && (
-              <div className="flex items-start gap-3 p-4 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-900">
-                <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium text-green-900 dark:text-green-100">
-                    Upload Complete
-                  </p>
-                  <p className="text-sm text-green-700 dark:text-green-300 mt-1">
-                    Created: {uploadStatus.created} employees
-                  </p>
-                  <p className="text-sm text-green-700 dark:text-green-300">
-                    Skipped: {uploadStatus.skipped} duplicates
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setLocation(`/dxc-apm/${account}/admin/employees`)}
-                    className="mt-3"
-                    data-testid="button-view-employees"
-                  >
-                    View Employees
-                  </Button>
+              <div className="space-y-3">
+                <div className={`flex items-start gap-3 p-4 rounded-lg border ${
+                  uploadStatus.errors && uploadStatus.errors.length > 0
+                    ? "bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-900"
+                    : "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900"
+                }`}>
+                  <CheckCircle2 className={`h-5 w-5 mt-0.5 ${
+                    uploadStatus.errors && uploadStatus.errors.length > 0
+                      ? "text-yellow-600 dark:text-yellow-400"
+                      : "text-green-600 dark:text-green-400"
+                  }`} />
+                  <div className="flex-1">
+                    <p className={`font-medium ${
+                      uploadStatus.errors && uploadStatus.errors.length > 0
+                        ? "text-yellow-900 dark:text-yellow-100"
+                        : "text-green-900 dark:text-green-100"
+                    }`}>
+                      {uploadStatus.errors && uploadStatus.errors.length > 0
+                        ? "Upload Completed with Errors"
+                        : "Upload Complete"}
+                    </p>
+                    <p className={`text-sm mt-1 ${
+                      uploadStatus.errors && uploadStatus.errors.length > 0
+                        ? "text-yellow-700 dark:text-yellow-300"
+                        : "text-green-700 dark:text-green-300"
+                    }`}>
+                      Created: {uploadStatus.created} employees
+                    </p>
+                    <p className={`text-sm ${
+                      uploadStatus.errors && uploadStatus.errors.length > 0
+                        ? "text-yellow-700 dark:text-yellow-300"
+                        : "text-green-700 dark:text-green-300"
+                    }`}>
+                      Skipped: {uploadStatus.skipped} duplicates
+                    </p>
+                    {uploadStatus.errors && uploadStatus.errors.length > 0 && (
+                      <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                        Errors: {uploadStatus.errors.length} rows
+                      </p>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLocation(`/dxc-apm/${account}/admin/employees`)}
+                      className="mt-3"
+                      data-testid="button-view-employees"
+                    >
+                      View Employees
+                    </Button>
+                  </div>
                 </div>
+                
+                {uploadStatus.errors && uploadStatus.errors.length > 0 && (
+                  <div className="p-4 bg-destructive/10 rounded-lg border border-destructive/20">
+                    <p className="font-medium text-destructive mb-2">
+                      Row-Level Errors ({uploadStatus.errors.length})
+                    </p>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {uploadStatus.errors.slice(0, 10).map((error, idx) => (
+                        <div key={idx} className="text-sm p-2 bg-background/50 rounded border border-border">
+                          <p className="font-medium">
+                            Row {error.index}
+                            {error.employeeId && ` (ID: ${error.employeeId})`}
+                          </p>
+                          <ul className="list-disc list-inside text-muted-foreground mt-1">
+                            {error.issues.map((issue, issueIdx) => (
+                              <li key={issueIdx}>{issue}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      {uploadStatus.errors.length > 10 && (
+                        <p className="text-sm text-muted-foreground text-center">
+                          ... and {uploadStatus.errors.length - 10} more errors
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

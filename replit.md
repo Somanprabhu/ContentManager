@@ -67,9 +67,13 @@ Preferred communication style: Simple, everyday language.
 - `milestones` - Project deliverables and payment schedules
 - `pcr_documents` - Project Change Request document tracking
 - `extraction_rules` - Configurable document parsing rules
-- `employees` - Employee resource database (ERP/HRM data)
-- `project_resources` - Employee-to-project assignment mapping
-- `project_mappings` - Project relationships and hierarchies
+- `employees` - Employee resource database with 60 DXC resources from HPE account
+  - Structure: employee_id, name, email, role, skills (array), department (primary skill), location, availability, experience_years
+  - Skills imported from EmployeeSkills sheet (5 skills per employee on average)
+  - Roles include: SRE, Data Engineer, Backend Engineer, SAP Integration Consultant, QA Lead, Business Analyst, DevOps Engineer, Frontend Developer, etc.
+  - Locations: Mumbai, Bengaluru, Chennai, Hyderabad, Pune, New Delhi, Kolkata
+- `project_resources` - Employee-to-project assignment mapping (auto-populated when projects are uploaded)
+- `project_mappings` - Project relationships and hierarchies (PWO to PCR relationships)
 
 **Migration Strategy**: Drizzle Kit for schema migrations with version-controlled migration files in `/migrations` directory.
 
@@ -107,6 +111,35 @@ Preferred communication style: Simple, everyday language.
 - Custom regex-based pattern matching for structured data
 
 **Status Tracking**: Projects track `extractionStatus` (pending, completed, error) to monitor document processing progress.
+
+### Resource Matching (Backend Logic)
+
+**Automatic Employee-to-Project Matching**: When projects are uploaded, the system automatically matches suitable employees based on:
+1. **Skill Matching** - Employees with skills matching project requirements (prefer Advanced proficiency)
+2. **Availability** - Calculate employee capacity over project duration, considering existing allocations
+3. **Location/Timezone** - Consider location constraints when specified in project requirements
+4. **Role Fit** - Match employee roles to project needs
+
+**Data Sources**:
+- Employee database with skills, roles, locations, and experience levels
+- Employee capacity percentages by month (from EmployeeCapacity sheet)
+- Current allocations tracking (from CurrentAllocations sheet)
+- Project requirements extracted from PWO/PCR documents
+
+**Matching Logic**:
+- Filter candidates by role and required skills
+- Compute effective availability: Average capacity % - overlapping allocations
+- Rank candidates by skill match score and availability
+- Auto-populate `project_resources` table with suggested assignments
+- Respect 100% allocation cap per employee per month
+
+**Project Types**:
+- PWO (Project Work Order) - Primary project SOWs in Projects_Master
+- PCR (Project Change Request) - Scope/effort increments tied to parent PWO via ParentPWO field
+
+**Business Rules**:
+- UAT performed by HPE Business; SI team focuses on fixes and daily triage
+- Delivery lifecycle managed by CDL/PDL + Pre-sales/Sales (intake) → Delivery Manager/PMO (execution) → Dev/Test/Release teams (delivery)
 
 ## External Dependencies
 

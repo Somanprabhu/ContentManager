@@ -13,6 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRole } from "@/contexts/role-context";
+import { CDLFeatures } from "@/components/role-dashboard/cdl-features";
+import { PDLFeatures } from "@/components/role-dashboard/pdl-features";
+import { PMOFeatures } from "@/components/role-dashboard/pmo-features";
 
 //todo: remove mock functionality
 const mockDocuments = [
@@ -76,6 +80,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const [, params] = useRoute("/dxc-apm/:account");
   const account = params?.account || "hpe";
+  const { role } = useRole();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showFaq, setShowFaq] = useState(false);
@@ -139,6 +144,10 @@ export default function Dashboard() {
           </Card>
         </CollapsibleContent>
       </Collapsible>
+
+      {role === "cdl" && <CDLFeatures projectCount={filteredDocuments.length} account={account} />}
+      {role === "pdl" && <PDLFeatures account={account} />}
+      {role === "pmo" && <PMOFeatures account={account} />}
 
       <div className="flex flex-wrap gap-4 items-center">
         <div className="relative flex-1 min-w-64">

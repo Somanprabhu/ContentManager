@@ -7,6 +7,8 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { RoleProvider } from "@/contexts/role-context";
+import { RoleSelector } from "@/components/role-selector";
 import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
 import Rules from "@/pages/rules";
@@ -38,29 +40,34 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ThemeProvider defaultTheme="light">
-          <SidebarProvider style={style as React.CSSProperties}>
-            <div className="flex h-screen w-full">
-              <AppSidebar />
-              <div className="flex flex-col flex-1 overflow-hidden">
-                <header className="flex items-center justify-between gap-4 p-4 border-b bg-background">
-                  <div className="flex items-center gap-4">
-                    <SidebarTrigger data-testid="button-sidebar-toggle" />
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
-                        <span className="text-primary-foreground font-bold text-sm">DXC</span>
+          <RoleProvider>
+            <SidebarProvider style={style as React.CSSProperties}>
+              <div className="flex h-screen w-full">
+                <AppSidebar />
+                <div className="flex flex-col flex-1 overflow-hidden">
+                  <header className="flex items-center justify-between gap-4 p-4 border-b bg-background">
+                    <div className="flex items-center gap-4">
+                      <SidebarTrigger data-testid="button-sidebar-toggle" />
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
+                          <span className="text-primary-foreground font-bold text-sm">DXC</span>
+                        </div>
+                        <h1 className="font-semibold text-lg">DXC Account Portfolio Management</h1>
                       </div>
-                      <h1 className="font-semibold text-lg">DXC Account Portfolio Management</h1>
                     </div>
-                  </div>
-                  <ThemeToggle />
-                </header>
-                <main className="flex-1 overflow-y-auto p-6">
-                  <Router />
-                </main>
+                    <div className="flex items-center gap-4">
+                      <RoleSelector />
+                      <ThemeToggle />
+                    </div>
+                  </header>
+                  <main className="flex-1 overflow-y-auto p-6">
+                    <Router />
+                  </main>
+                </div>
               </div>
-            </div>
-          </SidebarProvider>
-          <Toaster />
+            </SidebarProvider>
+            <Toaster />
+          </RoleProvider>
         </ThemeProvider>
       </TooltipProvider>
     </QueryClientProvider>

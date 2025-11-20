@@ -21,9 +21,17 @@ export function parseProjectDocument(content: string, accountName: string): Pars
   let sectionContent: string[] = [];
   let inStakeholdersTable = false;
   let inMilestonesTable = false;
+  let foundFirstLine = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
+    
+    if (!foundFirstLine && line && !project.projectName) {
+      foundFirstLine = true;
+      if (!line.includes(':') && !line.startsWith('##')) {
+        project.projectName = line;
+      }
+    }
     
     if (line.startsWith('# ') && !project.projectName) {
       project.projectName = line.replace(/^#\s*/, '').trim();
@@ -53,7 +61,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
     else if (line.startsWith('Estimated Budget:')) {
       project.budget = line.replace('Estimated Budget:', '').trim();
     }
-    else if (line.startsWith('## Stakeholders')) {
+    else if (line.match(/^(##\s*)?Stakeholders/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -62,7 +70,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = true;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Business Requirements')) {
+    else if (line.match(/^(##\s*)?Business Requirements/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -71,7 +79,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Functional Specifications')) {
+    else if (line.match(/^(##\s*)?Functional Specifications/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -80,7 +88,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Non-Functional Specifications')) {
+    else if (line.match(/^(##\s*)?Non-Functional Specifications/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -89,7 +97,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Technical Specifications')) {
+    else if (line.match(/^(##\s*)?Technical Specifications/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -98,7 +106,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Out of Scope')) {
+    else if (line.match(/^(##\s*)?Out of Scope/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -107,7 +115,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Assumptions & Dependencies')) {
+    else if (line.match(/^(##\s*)?Assumptions/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }
@@ -116,7 +124,7 @@ export function parseProjectDocument(content: string, accountName: string): Pars
       inStakeholdersTable = false;
       inMilestonesTable = false;
     }
-    else if (line.startsWith('## Milestones & Deliverables')) {
+    else if (line.match(/^(##\s*)?Milestones/i)) {
       if (currentSection && sectionContent.length > 0) {
         saveSection(currentSection, sectionContent, project);
       }

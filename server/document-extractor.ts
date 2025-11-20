@@ -27,15 +27,21 @@ export async function extractTextFromDocument(
   file: any
 ): Promise<string> {
   const mimeType = file.mimetype;
+  const filename = file.originalname || '';
+  const extension = filename.toLowerCase().split('.').pop();
   
-  if (mimeType === 'application/pdf') {
-    return await extractTextFromPDF(file.buffer);
-  } else if (
+  const isPDF = mimeType === 'application/pdf' || extension === 'pdf';
+  const isWord = 
     mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-    mimeType === 'application/msword'
-  ) {
+    mimeType === 'application/msword' ||
+    extension === 'docx' ||
+    extension === 'doc';
+  
+  if (isPDF) {
+    return await extractTextFromPDF(file.buffer);
+  } else if (isWord) {
     return await extractTextFromWord(file.buffer);
   } else {
-    throw new Error(`Unsupported file type: ${mimeType}`);
+    throw new Error(`Unsupported file type: ${mimeType} (${filename})`);
   }
 }

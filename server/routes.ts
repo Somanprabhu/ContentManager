@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
 import { storage } from "./storage";
 import { parseProjectDocument } from "./parser";
+import { extractTextFromDocument } from "./document-extractor";
 import {
   insertProjectSchema,
   insertStakeholderSchema,
@@ -13,7 +15,27 @@ import {
   insertProjectMappingSchema,
 } from "@shared/schema";
 
+const upload = multer({ storage: multer.memoryStorage() });
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Document parsing endpoint
+  app.post("/api/parse-document", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const text = await extractTextFromDocument(req.file);
+      res.json({ text });
+    } catch (error: any) {
+      console.error('Document extraction error:', error);
+      res.status(500).json({ 
+        error: "Failed to extract text from document",
+        details: error.message 
+      });
+    }
+  });
+
   // Project routes
   app.get("/api/projects/:account", async (req, res) => {
     try {

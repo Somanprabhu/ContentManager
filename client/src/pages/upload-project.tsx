@@ -71,7 +71,7 @@ export default function UploadProject() {
     uploadMutation.mutate({ documentContent, documentName });
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -79,12 +79,33 @@ export default function UploadProject() {
       setDocumentName(file.name);
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      setDocumentContent(content);
-    };
-    reader.readAsText(file);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/parse-document', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to parse document');
+      }
+
+      const { text } = await response.json();
+      setDocumentContent(text);
+      
+      toast({
+        title: "File loaded",
+        description: `Successfully extracted text from ${file.name}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to parse document file. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -170,14 +191,14 @@ export default function UploadProject() {
                 <Input
                   id="file-upload"
                   type="file"
-                  accept=".txt,.md"
+                  accept=".pdf,.doc,.docx"
                   onChange={handleFileUpload}
                   data-testid="input-file-upload"
                 />
                 <FileText className="h-5 w-5 text-muted-foreground" />
               </div>
               <p className="text-xs text-muted-foreground">
-                Supported formats: .txt, .md
+                Supported formats: PDF, Word (.doc, .docx)
               </p>
             </div>
 

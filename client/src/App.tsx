@@ -9,10 +9,12 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { RoleProvider } from "@/contexts/role-context";
 import { RoleSelector } from "@/components/role-selector";
+import { AuthProvider } from "@/contexts/auth-context";
 import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
 import Rules from "@/pages/rules";
 import ProjectDetail from "@/pages/project-detail";
+import AdminPanel from "@/pages/admin-panel";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -25,6 +27,7 @@ function Router() {
       <Route path="/dxc-apm/:account/upload" component={Upload} />
       <Route path="/dxc-apm/:account/rules" component={Rules} />
       <Route path="/dxc-apm/:account/project/:id" component={ProjectDetail} />
+      <Route path="/dxc-apm/:account/admin" component={AdminPanel} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -40,8 +43,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ThemeProvider defaultTheme="light">
-          <RoleProvider>
-            <SidebarProvider style={style as React.CSSProperties}>
+          <AuthProvider>
+            <RoleProvider>
+              <SidebarProvider style={style as React.CSSProperties}>
               <div className="flex h-screen w-full">
                 <AppSidebar />
                 <div className="flex flex-col flex-1 overflow-hidden">
@@ -65,9 +69,10 @@ export default function App() {
                   </main>
                 </div>
               </div>
-            </SidebarProvider>
-            <Toaster />
-          </RoleProvider>
+              </SidebarProvider>
+              <Toaster />
+            </RoleProvider>
+          </AuthProvider>
         </ThemeProvider>
       </TooltipProvider>
     </QueryClientProvider>

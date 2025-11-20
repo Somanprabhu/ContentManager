@@ -52,17 +52,19 @@ export function RoleSelector() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {Object.entries(roleInfo).map(([key, info]) => {
-            const RoleIcon = info.icon;
-            return (
-              <SelectItem key={key} value={key} data-testid={`option-role-${key}`}>
-                <div className="flex items-center gap-2">
-                  <RoleIcon className="h-4 w-4" />
-                  <span>{info.label}</span>
-                </div>
-              </SelectItem>
-            );
-          })}
+          {Object.entries(roleInfo)
+            .filter(([key]) => key !== "admin")
+            .map(([key, info]) => {
+              const RoleIcon = info.icon;
+              return (
+                <SelectItem key={key} value={key} data-testid={`option-role-${key}`}>
+                  <div className="flex items-center gap-2">
+                    <RoleIcon className="h-4 w-4" />
+                    <span>{info.label}</span>
+                  </div>
+                </SelectItem>
+              );
+            })}
         </SelectContent>
       </Select>
     </div>

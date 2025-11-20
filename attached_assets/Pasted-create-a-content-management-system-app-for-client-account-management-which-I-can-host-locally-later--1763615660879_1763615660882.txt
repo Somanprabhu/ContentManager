@@ -1,0 +1,22 @@
+create a content management system app for client account management which I can host locally later - This app will take document I upload and extract details from the document, I prefer to use open source libraries that do text extraction based on the sections I highlight here - Basically this content extraction logic should be configurable like what key value association it has to do, values will be dynamic one line, two lines etc - this is an extra addition to the set of key value which I provide here. Eg. Some times key will be a topic and value will be a table so get the table and place it in the app. These uploaded document has to be persisted in the local store in the project workarea itself and dont allow same file to be uploaded again.  This is the first iteration. The details extracted has to be displayed in tabs - basically the objective of this document is on uploading has SOW of a client project - we need extract critical information from it - which is out I have highlighted below - this extract is for three users - Client Delivery Leader (CDL)- who actually gets projects, Product delivery Leader (PDL) - whose teams ( one or many ) will work on the project delivery has one or more delivery manager and their teams and finally project management office ( PMO) will have details of the project live status - so after getting the extract details of the project - CDL will have visibility to project status  - is it inprogress, started or yet to start and can prepare QBR report - PDL on the otherhand works on skill set identifications, TDS/FDS design document ( we can build a template based on the extract ) for them to repurpose - PMO will have one or many PMs assigned to this project and they will have capability to revision to this project via PCR - its another document which he can upload and change the schedule , budget and milestones and also build weekly status ( so a template alinged to the date range of the schedule can be build as template - this is ppt).
+
+## Parsing Rules for Project Documents
+When a user uploads a project document (PWO/spec or PCR), use **document parsing libraries** (python-docx, PyMuPDF) to extract the following fields: - you can decide the libraries you want
+
+- Project Name → from the first heading (e.g., "# HPE Project – …")
+- PWO Number → line starting with "PWO Number:"
+- Client → "Client:"
+- System Integrator(s) → "System Integrator(s):"
+- Status → "Project Status:"
+- Planned Start Date → "Planned Start Date:"
+- Planned End Date → "Planned End Date:"
+- Planned Duration → "Planned Duration:"
+- Budget → "Estimated Budget:"
+- Stakeholders → section under "## Stakeholders (HPE)" (parse table rows: Org | Name | Role | Email)
+- Business Requirements → lines under "## Business Requirements"
+- Functional Specifications → lines under "## Functional Specifications"
+- Non-Functional Specifications → lines under "## Non-Functional Specifications"
+- Technical Specifications → lines under "## Technical Specifications"
+- Out of Scope → lines under "## Out of Scope"
+- Assumptions & Dependencies → lines under "## Assumptions & Dependencies"
+- Milestones & Deliverables → table under "## Milestones & Deliverables" (columns: Milestone | Planned Date | Acceptance Criteria | Owner | Payment % | Amount)

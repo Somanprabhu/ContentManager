@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useLocation, useRoute } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DocumentCard } from "@/components/document-card";
 import { Search, Filter, HelpCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -18,64 +20,7 @@ import { CDLFeatures } from "@/components/role-dashboard/cdl-features";
 import { PDLFeatures } from "@/components/role-dashboard/pdl-features";
 import { PMOFeatures } from "@/components/role-dashboard/pmo-features";
 import { AdminFeatures } from "@/components/role-dashboard/admin-features";
-
-//todo: remove mock functionality
-const mockDocuments = [
-  {
-    id: "1",
-    name: "HPE Cloud Migration Project.pdf",
-    type: "pdf" as const,
-    projectName: "HPE Cloud Migration",
-    client: "HPE Enterprise",
-    status: "completed" as const,
-    uploadDate: "Nov 15, 2025",
-  },
-  {
-    id: "2",
-    name: "Azure Infrastructure Spec.docx",
-    type: "docx" as const,
-    projectName: "Azure Infrastructure Setup",
-    client: "Microsoft Partners",
-    status: "completed" as const,
-    uploadDate: "Nov 18, 2025",
-  },
-  {
-    id: "3",
-    name: "Data Center Modernization.pdf",
-    type: "pdf" as const,
-    projectName: "Data Center Modernization",
-    client: "Dell Technologies",
-    status: "pending" as const,
-    uploadDate: "Nov 20, 2025",
-  },
-  {
-    id: "4",
-    name: "Network Security Audit.txt",
-    type: "txt" as const,
-    projectName: "Security Enhancement",
-    client: "Cisco Systems",
-    status: "error" as const,
-    uploadDate: "Nov 19, 2025",
-  },
-  {
-    id: "5",
-    name: "SAP Implementation Plan.pdf",
-    type: "pdf" as const,
-    projectName: "SAP Migration",
-    client: "SAP Global",
-    status: "completed" as const,
-    uploadDate: "Nov 12, 2025",
-  },
-  {
-    id: "6",
-    name: "Oracle Database Upgrade.docx",
-    type: "docx" as const,
-    projectName: "Database Modernization",
-    client: "Oracle Corp",
-    status: "pending" as const,
-    uploadDate: "Nov 16, 2025",
-  },
-];
+import type { Project } from "@shared/schema";
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
@@ -86,13 +31,18 @@ export default function Dashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showFaq, setShowFaq] = useState(false);
 
-  const filteredDocuments = mockDocuments.filter((doc) => {
+  const { data: projects, isLoading, error } = useQuery<Project[]>({
+    queryKey: ["/api/projects", account],
+    queryFn: () => fetch(`/api/projects/${account}`).then(res => res.json()),
+  });
+
+  const filteredDocuments = (projects || []).filter((project) => {
     const matchesSearch =
-      doc.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.projectName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.client.toLowerCase().includes(searchQuery.toLowerCase());
+      project.projectName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      project.client.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      project.pwoNumber.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus =
-      statusFilter === "all" || doc.status === statusFilter;
+      statusFilter === "all" || project.extractionStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -184,17 +134,51 @@ export default function Dashboard() {
         </Button>
       </div>
 
-      {filteredDocuments.length === 0 ? (
+      {error ? (
+        <Card>
+          <CardContent className="py-12">
+            <div className="text-center">
+              <p className="text-destructive font-medium">Failed to load projects</p>
+              <p className="text-sm text-muted-foreground mt-2">
+                Please try refreshing the page
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : isLoading ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-6 w-3/4" />
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : filteredDocuments.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-muted-foreground">No documents found</p>
+          <p className="text-muted-foreground">No projects found</p>
+          <p className="text-sm text-muted-foreground mt-2">
+            Upload a document to create your first project
+          </p>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredDocuments.map((doc) => (
+          {filteredDocuments.map((project) => (
             <DocumentCard
-              key={doc.id}
-              {...doc}
-              onView={() => setLocation(`/dxc-apm/${account}/project/${doc.id}`)}
+              key={project.id}
+              id={project.id}
+              name={project.documentName || `${project.projectName}.pdf`}
+              type={project.documentType as "pdf" | "docx" | "txt" || "pdf"}
+              projectName={project.projectName}
+              client={project.client}
+              status={project.extractionStatus as "completed" | "pending" | "error"}
+              uploadDate={project.uploadedAt ? new Date(project.uploadedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "N/A"}
+              onView={() => setLocation(`/dxc-apm/${account}/project/${project.id}`)}
             />
           ))}
         </div>

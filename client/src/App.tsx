@@ -15,6 +15,8 @@ import Upload from "@/pages/upload";
 import Rules from "@/pages/rules";
 import ProjectDetail from "@/pages/project-detail";
 import AdminPanel from "@/pages/admin-panel";
+import Employees from "@/pages/employees";
+import UploadEmployees from "@/pages/upload-employees";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -28,6 +30,8 @@ function Router() {
       <Route path="/dxc-apm/:account/rules" component={Rules} />
       <Route path="/dxc-apm/:account/project/:id" component={ProjectDetail} />
       <Route path="/dxc-apm/:account/admin" component={AdminPanel} />
+      <Route path="/dxc-apm/:account/admin/employees" component={Employees} />
+      <Route path="/dxc-apm/:account/admin/upload-employees" component={UploadEmployees} />
       <Route component={NotFound} />
     </Switch>
   );

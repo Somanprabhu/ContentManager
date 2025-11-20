@@ -1,94 +1,55 @@
 import { useRoute } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StakeholdersTable } from "@/components/stakeholders-table";
 import { MilestonesTable } from "@/components/milestones-table";
 import { Download, FileText, ChevronLeft } from "lucide-react";
 import { Link } from "wouter";
-
-//todo: remove mock functionality
-const mockProject = {
-  id: "1",
-  projectName: "HPE Cloud Migration",
-  pwoNumber: "PWO-2025-001",
-  client: "HPE Enterprise",
-  systemIntegrator: "Accenture",
-  status: "Active",
-  plannedStartDate: "Jan 15, 2025",
-  plannedEndDate: "Jun 30, 2025",
-  plannedDuration: "6 months",
-  budget: "$250,000",
-  businessRequirements: [
-    "Migrate legacy applications to cloud infrastructure",
-    "Ensure zero downtime during migration",
-    "Implement disaster recovery solution",
-  ],
-  functionalSpecs: [
-    "Support for containerized applications",
-    "Auto-scaling capabilities",
-    "Integration with existing CI/CD pipeline",
-  ],
-  technicalSpecs: [
-    "Azure Kubernetes Service (AKS)",
-    "Azure DevOps for CI/CD",
-    "Azure Monitor for observability",
-  ],
-  stakeholders: [
-    {
-      org: "HPE",
-      name: "Sarah Johnson",
-      role: "Project Manager",
-      email: "sarah.j@hpe.com",
-    },
-    {
-      org: "HPE",
-      name: "Michael Chen",
-      role: "Technical Lead",
-      email: "michael.c@hpe.com",
-    },
-    {
-      org: "Accenture",
-      name: "Robert Smith",
-      role: "System Integrator",
-      email: "r.smith@accenture.com",
-    },
-  ],
-  milestones: [
-    {
-      milestone: "Requirements Analysis",
-      plannedDate: "Feb 1, 2025",
-      acceptanceCriteria: "All requirements documented and approved",
-      owner: "Sarah Johnson",
-      paymentPercent: 20,
-      amount: "$50,000",
-      status: "completed" as const,
-    },
-    {
-      milestone: "Infrastructure Setup",
-      plannedDate: "Mar 15, 2025",
-      acceptanceCriteria: "Cloud infrastructure deployed and tested",
-      owner: "Michael Chen",
-      paymentPercent: 30,
-      amount: "$75,000",
-      status: "in-progress" as const,
-    },
-    {
-      milestone: "Migration Complete",
-      plannedDate: "May 30, 2025",
-      acceptanceCriteria: "All systems migrated with zero downtime",
-      owner: "Robert Smith",
-      paymentPercent: 50,
-      amount: "$125,000",
-      status: "pending" as const,
-    },
-  ],
-};
+import type { Project, Stakeholder, Milestone } from "@shared/schema";
 
 export default function ProjectDetail() {
   const [, params] = useRoute("/dxc-apm/:account/project/:id");
   const account = params?.account || "hpe";
+  const projectId = params?.id;
+
+  const { data: project, isLoading: isLoadingProject } = useQuery<Project>({
+    queryKey: ["/api/projects", account, projectId],
+    queryFn: () => fetch(`/api/projects/${account}/${projectId}`).then(res => res.json()),
+    enabled: !!projectId,
+  });
+
+  const { data: stakeholders = [], isLoading: isLoadingStakeholders } = useQuery<Stakeholder[]>({
+    queryKey: ["/api/stakeholders", projectId],
+    queryFn: () => fetch(`/api/stakeholders/${projectId}`).then(res => res.json()),
+    enabled: !!projectId,
+  });
+
+  const { data: milestones = [], isLoading: isLoadingMilestones } = useQuery<Milestone[]>({
+    queryKey: ["/api/milestones", projectId],
+    queryFn: () => fetch(`/api/milestones/${projectId}`).then(res => res.json()),
+    enabled: !!projectId,
+  });
+
+  if (isLoadingProject) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-12 w-2/3" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">Project not found</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -100,7 +61,7 @@ export default function ProjectDetail() {
         </Link>
         <div className="flex-1">
           <h1 className="text-3xl font-bold" data-testid="text-project-name">
-            {mockProject.projectName}
+            {project.projectName}
           </h1>
           <p className="text-muted-foreground mt-1">
             Project ID: {params?.id}
@@ -121,49 +82,49 @@ export default function ProjectDetail() {
             <div>
               <p className="text-sm text-muted-foreground">PWO Number</p>
               <p className="font-semibold font-mono" data-testid="text-pwo-number">
-                {mockProject.pwoNumber}
+                {project.pwoNumber}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Client</p>
               <p className="font-semibold" data-testid="text-client">
-                {mockProject.client}
+                {project.client}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Status</p>
               <Badge className="mt-1" data-testid="badge-status">
-                {mockProject.status}
+                {project.status}
               </Badge>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Budget</p>
               <p className="font-semibold font-mono" data-testid="text-budget">
-                {mockProject.budget}
+                {project.budget || "N/A"}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Start Date</p>
               <p className="font-medium" data-testid="text-start-date">
-                {mockProject.plannedStartDate}
+                {project.plannedStartDate || "N/A"}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">End Date</p>
               <p className="font-medium" data-testid="text-end-date">
-                {mockProject.plannedEndDate}
+                {project.plannedEndDate || "N/A"}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Duration</p>
               <p className="font-medium" data-testid="text-duration">
-                {mockProject.plannedDuration}
+                {project.plannedDuration || "N/A"}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">System Integrator</p>
               <p className="font-medium" data-testid="text-integrator">
-                {mockProject.systemIntegrator}
+                {project.systemIntegrator || "N/A"}
               </p>
             </div>
           </div>
@@ -185,14 +146,18 @@ export default function ProjectDetail() {
               <CardTitle>Business Requirements</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-2">
-                {mockProject.businessRequirements.map((req, index) => (
-                  <li key={index} className="flex gap-2" data-testid={`text-business-req-${index}`}>
-                    <span className="text-primary">•</span>
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
+              {project.businessRequirements && project.businessRequirements.length > 0 ? (
+                <ul className="space-y-2">
+                  {project.businessRequirements.map((req, index) => (
+                    <li key={index} className="flex gap-2" data-testid={`text-business-req-${index}`}>
+                      <span className="text-primary">•</span>
+                      <span>{req}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No business requirements specified</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -203,14 +168,18 @@ export default function ProjectDetail() {
               <CardTitle>Functional Specifications</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-2">
-                {mockProject.functionalSpecs.map((spec, index) => (
-                  <li key={index} className="flex gap-2" data-testid={`text-functional-spec-${index}`}>
-                    <span className="text-primary">•</span>
-                    <span>{spec}</span>
-                  </li>
-                ))}
-              </ul>
+              {project.functionalSpecs && project.functionalSpecs.length > 0 ? (
+                <ul className="space-y-2">
+                  {project.functionalSpecs.map((spec, index) => (
+                    <li key={index} className="flex gap-2" data-testid={`text-functional-spec-${index}`}>
+                      <span className="text-primary">•</span>
+                      <span>{spec}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No functional specifications specified</p>
+              )}
             </CardContent>
           </Card>
 
@@ -219,24 +188,44 @@ export default function ProjectDetail() {
               <CardTitle>Technical Specifications</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-2">
-                {mockProject.technicalSpecs.map((spec, index) => (
-                  <li key={index} className="flex gap-2" data-testid={`text-technical-spec-${index}`}>
-                    <span className="text-primary">•</span>
-                    <span className="font-mono text-sm">{spec}</span>
-                  </li>
-                ))}
-              </ul>
+              {project.technicalSpecs && project.technicalSpecs.length > 0 ? (
+                <ul className="space-y-2">
+                  {project.technicalSpecs.map((spec, index) => (
+                    <li key={index} className="flex gap-2" data-testid={`text-technical-spec-${index}`}>
+                      <span className="text-primary">•</span>
+                      <span className="font-mono text-sm">{spec}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No technical specifications specified</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="stakeholders">
-          <StakeholdersTable stakeholders={mockProject.stakeholders} />
+          {isLoadingStakeholders ? (
+            <Card>
+              <CardContent className="py-8">
+                <Skeleton className="h-32 w-full" />
+              </CardContent>
+            </Card>
+          ) : (
+            <StakeholdersTable stakeholders={stakeholders} />
+          )}
         </TabsContent>
 
         <TabsContent value="milestones">
-          <MilestonesTable milestones={mockProject.milestones} />
+          {isLoadingMilestones ? (
+            <Card>
+              <CardContent className="py-8">
+                <Skeleton className="h-32 w-full" />
+              </CardContent>
+            </Card>
+          ) : (
+            <MilestonesTable milestones={milestones as any} />
+          )}
         </TabsContent>
 
         <TabsContent value="document-preview">
@@ -254,10 +243,10 @@ export default function ProjectDetail() {
                 </div>
                 <div className="text-center space-y-2">
                   <h3 className="text-xl font-semibold" data-testid="text-document-title">
-                    {mockProject.projectName} - Project Charter.pdf
+                    {project.documentName || `${project.projectName}.pdf`}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    Uploaded on {mockProject.plannedStartDate}
+                    Uploaded on {project.uploadedAt ? new Date(project.uploadedAt).toLocaleDateString() : "N/A"}
                   </p>
                 </div>
                 <Button className="gap-2" size="lg" data-testid="button-open-document">

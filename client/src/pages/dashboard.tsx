@@ -17,6 +17,7 @@ import { useRole } from "@/contexts/role-context";
 import { CDLFeatures } from "@/components/role-dashboard/cdl-features";
 import { PDLFeatures } from "@/components/role-dashboard/pdl-features";
 import { PMOFeatures } from "@/components/role-dashboard/pmo-features";
+import { AdminFeatures } from "@/components/role-dashboard/admin-features";
 
 //todo: remove mock functionality
 const mockDocuments = [
@@ -148,6 +149,7 @@ export default function Dashboard() {
       {role === "cdl" && <CDLFeatures projectCount={filteredDocuments.length} account={account} />}
       {role === "pdl" && <PDLFeatures account={account} />}
       {role === "pmo" && <PMOFeatures account={account} />}
+      {role === "admin" && <AdminFeatures account={account} />}
 
       <div className="flex flex-wrap gap-4 items-center">
         <div className="relative flex-1 min-w-64">

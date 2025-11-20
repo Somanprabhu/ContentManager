@@ -7,6 +7,9 @@ import {
   insertMilestoneSchema,
   insertPcrDocumentSchema,
   insertExtractionRuleSchema,
+  insertEmployeeSchema,
+  insertProjectResourceSchema,
+  insertProjectMappingSchema,
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -179,6 +182,162 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete rule" });
+    }
+  });
+
+  // Employee routes
+  app.get("/api/employees", async (req, res) => {
+    try {
+      const employees = await storage.getAllEmployees();
+      res.json(employees);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch employees" });
+    }
+  });
+
+  app.get("/api/employees/search", async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query) {
+        return res.status(400).json({ error: "Search query required" });
+      }
+      const employees = await storage.searchEmployees(query);
+      res.json(employees);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to search employees" });
+    }
+  });
+
+  app.post("/api/employees", async (req, res) => {
+    try {
+      const validated = insertEmployeeSchema.parse(req.body);
+      // Check for duplicates
+      const existing = await storage.getEmployeeByEmployeeId(validated.employeeId);
+      if (existing) {
+        return res.status(409).json({ error: "Employee ID already exists" });
+      }
+      const employee = await storage.createEmployee(validated);
+      res.json(employee);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid employee data" });
+    }
+  });
+
+  app.post("/api/employees/bulk", async (req, res) => {
+    try {
+      const employeeList = req.body.employees;
+      if (!Array.isArray(employeeList)) {
+        return res.status(400).json({ error: "Expected array of employees" });
+      }
+      
+      // Filter out duplicates
+      const uniqueEmployees: any[] = [];
+      const seenIds = new Set<string>();
+      
+      for (const emp of employeeList) {
+        const existing = await storage.getEmployeeByEmployeeId(emp.employeeId);
+        if (!existing && !seenIds.has(emp.employeeId)) {
+          uniqueEmployees.push(emp);
+          seenIds.add(emp.employeeId);
+        }
+      }
+      
+      const created = await storage.bulkCreateEmployees(uniqueEmployees);
+      res.json({ 
+        created: created.length,
+        skipped: employeeList.length - created.length,
+        employees: created 
+      });
+    } catch (error) {
+      res.status(400).json({ error: "Failed to create employees" });
+    }
+  });
+
+  app.patch("/api/employees/:id", async (req, res) => {
+    try {
+      const employee = await storage.updateEmployee(req.params.id, req.body);
+      if (!employee) {
+        return res.status(404).json({ error: "Employee not found" });
+      }
+      res.json(employee);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update employee" });
+    }
+  });
+
+  app.delete("/api/employees/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteEmployee(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Employee not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete employee" });
+    }
+  });
+
+  // Project Resource routes
+  app.get("/api/project-resources/:projectId", async (req, res) => {
+    try {
+      const resources = await storage.getResourcesByProject(req.params.projectId);
+      res.json(resources);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch project resources" });
+    }
+  });
+
+  app.post("/api/project-resources", async (req, res) => {
+    try {
+      const validated = insertProjectResourceSchema.parse(req.body);
+      const resource = await storage.createProjectResource(validated);
+      res.json(resource);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid resource data" });
+    }
+  });
+
+  app.patch("/api/project-resources/:id", async (req, res) => {
+    try {
+      const resource = await storage.updateProjectResource(req.params.id, req.body);
+      if (!resource) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+      res.json(resource);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update resource" });
+    }
+  });
+
+  app.delete("/api/project-resources/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteProjectResource(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Resource not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete resource" });
+    }
+  });
+
+  // Project Mapping routes
+  app.get("/api/project-mapping/:projectId", async (req, res) => {
+    try {
+      const mapping = await storage.getMappingByProject(req.params.projectId);
+      res.json(mapping || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch project mapping" });
+    }
+  });
+
+  app.post("/api/project-mapping", async (req, res) => {
+    try {
+      const validated = insertProjectMappingSchema.parse(req.body);
+      const mapping = await storage.createProjectMapping(validated);
+      res.json(mapping);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid mapping data" });
     }
   });
 

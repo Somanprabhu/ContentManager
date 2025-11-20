@@ -7,7 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { User, Users, Briefcase } from "lucide-react";
+import { User, Users, Briefcase, Shield } from "lucide-react";
 
 const roleInfo = {
   cdl: {
@@ -27,6 +27,12 @@ const roleInfo = {
     badge: "PMO",
     icon: Briefcase,
     color: "bg-purple-500/10 text-purple-700 dark:text-purple-400",
+  },
+  admin: {
+    label: "Administrator",
+    badge: "ADMIN",
+    icon: Shield,
+    color: "bg-red-500/10 text-red-700 dark:text-red-400",
   },
 };
 

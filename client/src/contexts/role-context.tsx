@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 
-export type RoleType = "cdl" | "pdl" | "pmo";
+export type RoleType = "cdl" | "pdl" | "pmo" | "admin";
 
 type RoleContextType = {
   role: RoleType;

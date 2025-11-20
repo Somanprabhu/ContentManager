@@ -117,7 +117,68 @@ export const insertExtractionRuleSchema = createInsertSchema(extractionRules).om
 export type InsertExtractionRule = z.infer<typeof insertExtractionRuleSchema>;
 export type ExtractionRule = typeof extractionRules.$inferSelect;
 
-export const roleTypes = ["cdl", "pdl", "pmo"] as const;
+export const employees = pgTable("employees", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  employeeId: text("employee_id").notNull().unique(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role").notNull(),
+  skills: text("skills").array(),
+  department: text("department"),
+  location: text("location"),
+  availability: text("availability").notNull().default("available"),
+  experienceYears: integer("experience_years"),
+  costPerHour: text("cost_per_hour"),
+  phoneNumber: text("phone_number"),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+  uploadedBy: varchar("uploaded_by"),
+});
+
+export const insertEmployeeSchema = createInsertSchema(employees).omit({
+  id: true,
+  uploadedAt: true,
+});
+
+export type InsertEmployee = z.infer<typeof insertEmployeeSchema>;
+export type Employee = typeof employees.$inferSelect;
+
+export const projectResources = pgTable("project_resources", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  employeeId: varchar("employee_id").notNull(),
+  allocationPercent: integer("allocation_percent").notNull().default(100),
+  startDate: text("start_date"),
+  endDate: text("end_date"),
+  assignedBy: varchar("assigned_by"),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  notes: text("notes"),
+});
+
+export const insertProjectResourceSchema = createInsertSchema(projectResources).omit({
+  id: true,
+  assignedAt: true,
+});
+
+export type InsertProjectResource = z.infer<typeof insertProjectResourceSchema>;
+export type ProjectResource = typeof projectResources.$inferSelect;
+
+export const projectMappings = pgTable("project_mappings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  mappingDetails: text("mapping_details"),
+  uploadedBy: varchar("uploaded_by"),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+});
+
+export const insertProjectMappingSchema = createInsertSchema(projectMappings).omit({
+  id: true,
+  uploadedAt: true,
+});
+
+export type InsertProjectMapping = z.infer<typeof insertProjectMappingSchema>;
+export type ProjectMapping = typeof projectMappings.$inferSelect;
+
+export const roleTypes = ["cdl", "pdl", "pmo", "admin"] as const;
 export type RoleType = typeof roleTypes[number];
 
 export const projectStatusTypes = ["pending", "yet-to-start", "started", "in-progress", "completed"] as const;
@@ -125,3 +186,6 @@ export type ProjectStatusType = typeof projectStatusTypes[number];
 
 export const milestoneStatusTypes = ["pending", "in-progress", "completed"] as const;
 export type MilestoneStatusType = typeof milestoneStatusTypes[number];
+
+export const employeeAvailabilityTypes = ["available", "partially-available", "allocated", "unavailable"] as const;
+export type EmployeeAvailabilityType = typeof employeeAvailabilityTypes[number];

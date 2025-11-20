@@ -186,6 +186,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // File upload endpoint for projects
+  app.post("/api/projects/upload-file", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const { accountName, uploadedBy } = req.body;
+      
+      if (!accountName) {
+        return res.status(400).json({ error: "Missing required field: accountName" });
+      }
+
+      const documentContent = await extractTextFromDocument(req.file);
+      const documentName = req.file.originalname;
+
+      const parsed = parseProjectDocument(documentContent, accountName);
+      
+      const missingFields = [];
+      if (!parsed.project.projectName) missingFields.push("Project Name");
+      if (!parsed.project.pwoNumber) missingFields.push("PWO Number");
+      if (!parsed.project.client) missingFields.push("Client");
+      
+      if (missingFields.length > 0) {
+        return res.status(400).json({ 
+          error: `Failed to extract required fields: ${missingFields.join(", ")}`,
+          extractedData: {
+            projectName: parsed.project.projectName,
+            pwoNumber: parsed.project.pwoNumber,
+            client: parsed.project.client,
+            status: parsed.project.status,
+            systemIntegrator: parsed.project.systemIntegrator,
+            stakeholdersFound: parsed.stakeholders.length,
+            milestonesFound: parsed.milestones.length,
+          }
+        });
+      }
+
+      try {
+        const validated = insertProjectSchema.parse({
+          ...parsed.project,
+          accountName,
+          uploadedBy,
+          documentName,
+          documentType: 'PWO',
+        });
+
+        const project = await storage.createProject(validated);
+
+        const createdStakeholders = [];
+        for (const stakeholderData of parsed.stakeholders) {
+          try {
+            const validatedStakeholder = insertStakeholderSchema.parse({
+              ...stakeholderData,
+              projectId: project.id,
+            });
+            const stakeholder = await storage.createStakeholder(validatedStakeholder);
+            createdStakeholders.push(stakeholder);
+          } catch (err) {
+            console.warn('Skipped invalid stakeholder:', stakeholderData, err);
+          }
+        }
+
+        const createdMilestones = [];
+        for (const milestoneData of parsed.milestones) {
+          try {
+            const validatedMilestone = insertMilestoneSchema.parse({
+              ...milestoneData,
+              projectId: project.id,
+            });
+            const milestone = await storage.createMilestone(validatedMilestone);
+            createdMilestones.push(milestone);
+          } catch (err) {
+            console.warn('Skipped invalid milestone:', milestoneData, err);
+          }
+        }
+
+        res.json({ 
+          project,
+          stakeholdersCount: createdStakeholders.length,
+          milestonesCount: createdMilestones.length,
+          warnings: {
+            stakeholdersSkipped: parsed.stakeholders.length - createdStakeholders.length,
+            milestonesSkipped: parsed.milestones.length - createdMilestones.length,
+          }
+        });
+      } catch (validationError: any) {
+        return res.status(400).json({ 
+          error: "Project validation failed",
+          details: validationError.message,
+          extractedData: parsed.project,
+        });
+      }
+    } catch (error: any) {
+      console.error('File upload error:', error);
+      res.status(500).json({ 
+        error: "Failed to upload and parse project document",
+        details: error.message 
+      });
+    }
+  });
+
   // Stakeholder routes
   app.get("/api/stakeholders/:projectId", async (req, res) => {
     try {

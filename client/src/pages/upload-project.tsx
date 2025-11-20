@@ -3,11 +3,9 @@ import { useRoute, useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ChevronLeft, Upload, CheckCircle } from "lucide-react";
+import { ChevronLeft, Upload, CheckCircle, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
@@ -17,8 +15,7 @@ export default function UploadProject() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const [documentContent, setDocumentContent] = useState("");
-  const [documentName, setDocumentName] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadResult, setUploadResult] = useState<{
     project: any;
     stakeholdersCount: number;
@@ -30,13 +27,22 @@ export default function UploadProject() {
   } | null>(null);
 
   const uploadMutation = useMutation({
-    mutationFn: async (data: { documentContent: string; documentName: string }) => {
-      const response = await apiRequest("POST", "/api/projects/upload", {
-        documentContent: data.documentContent,
-        accountName: account,
-        uploadedBy: "admin",
-        documentName: data.documentName,
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("accountName", account);
+      formData.append("uploadedBy", "admin");
+
+      const response = await fetch("/api/projects/upload-file", {
+        method: "POST",
+        body: formData,
       });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Upload failed");
+      }
+
       return await response.json();
     },
     onSuccess: (result) => {
@@ -46,8 +52,7 @@ export default function UploadProject() {
         title: "Success",
         description: `Project uploaded successfully with ${result.stakeholdersCount} stakeholders and ${result.milestonesCount} milestones`,
       });
-      setDocumentContent("");
-      setDocumentName("");
+      setSelectedFile(null);
     },
     onError: (error: any) => {
       toast({
@@ -58,17 +63,24 @@ export default function UploadProject() {
     },
   });
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!documentContent.trim() || !documentName.trim()) {
+    if (!selectedFile) {
       toast({
         title: "Validation Error",
-        description: "Please provide both document name and content",
+        description: "Please select a file to upload",
         variant: "destructive",
       });
       return;
     }
-    uploadMutation.mutate({ documentContent, documentName });
+    uploadMutation.mutate(selectedFile);
   };
 
   return (
@@ -87,7 +99,7 @@ export default function UploadProject() {
             Upload PWO
           </h1>
           <p className="text-muted-foreground mt-1">
-            Paste PWO/specification document content to automatically extract project details
+            Upload PWO/specification document (PDF or Word) to automatically extract project details
           </p>
         </div>
       </div>
@@ -131,42 +143,44 @@ export default function UploadProject() {
             PWO Document Upload
           </CardTitle>
           <CardDescription>
-            Paste PWO/specification document content below. The system will automatically extract:
+            Upload a PWO/specification document (PDF or Word). The system will automatically extract:
             Project Name, PWO Number, Client, Status, Dates, Budget, Stakeholders, Requirements, and Milestones.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="document-name">Document Name</Label>
-              <Input
-                id="document-name"
-                placeholder="e.g., HPE_Project_PWO_1626865_v4"
-                value={documentName}
-                onChange={(e) => setDocumentName(e.target.value)}
-                data-testid="input-document-name"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="document-content">Document Content</Label>
-              <Textarea
-                id="document-content"
-                placeholder="Paste your PWO/specification document here..."
-                value={documentContent}
-                onChange={(e) => setDocumentContent(e.target.value)}
-                className="min-h-[400px] font-mono text-sm"
-                data-testid="textarea-document-content"
-              />
+              <Label htmlFor="file-upload">Select PWO Document</Label>
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <input
+                    id="file-upload"
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    onChange={handleFileChange}
+                    className="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                    data-testid="input-file-upload"
+                  />
+                </div>
+              </div>
+              {selectedFile && (
+                <div className="flex items-center gap-2 p-3 rounded-md bg-muted">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">{selectedFile.name}</span>
+                  <span className="text-xs text-muted-foreground ml-auto">
+                    {(selectedFile.size / 1024).toFixed(2)} KB
+                  </span>
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">
-                Paste the complete document content including project details, stakeholders table, milestones table, and requirements.
+                Supported formats: PDF (.pdf), Word (.doc, .docx)
               </p>
             </div>
 
             <div className="flex gap-4">
               <Button
                 type="submit"
-                disabled={uploadMutation.isPending || !documentContent.trim()}
+                disabled={uploadMutation.isPending || !selectedFile}
                 data-testid="button-upload"
               >
                 {uploadMutation.isPending ? "Processing..." : "Upload & Parse PWO"}
@@ -175,10 +189,10 @@ export default function UploadProject() {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  setDocumentContent("");
-                  setDocumentName("");
+                  setSelectedFile(null);
                   setUploadResult(null);
                 }}
+                disabled={!selectedFile}
                 data-testid="button-clear"
               >
                 Clear

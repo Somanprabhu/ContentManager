@@ -123,6 +123,7 @@ export default function Employees() {
                     <TableHead>Email</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Department</TableHead>
+                    <TableHead>Skills</TableHead>
                     <TableHead>Availability</TableHead>
                     <TableHead>Experience</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -145,6 +146,24 @@ export default function Employees() {
                       </TableCell>
                       <TableCell data-testid={`text-department-${employee.id}`}>
                         {employee.department || "N/A"}
+                      </TableCell>
+                      <TableCell data-testid={`text-skills-${employee.id}`}>
+                        {employee.skills && employee.skills.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {employee.skills.slice(0, 3).map((skill, index) => (
+                              <Badge key={index} variant="secondary" className="text-xs">
+                                {skill}
+                              </Badge>
+                            ))}
+                            {employee.skills.length > 3 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{employee.skills.length - 3}
+                              </Badge>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">No skills</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge

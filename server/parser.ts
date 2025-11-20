@@ -1,0 +1,240 @@
+import type { InsertProject, InsertStakeholder, InsertMilestone } from "@shared/schema";
+
+interface ParsedDocument {
+  project: Partial<InsertProject>;
+  stakeholders: Partial<InsertStakeholder>[];
+  milestones: Partial<InsertMilestone>[];
+}
+
+export function parseProjectDocument(content: string, accountName: string): ParsedDocument {
+  const lines = content.split('\n');
+  
+  const project: Partial<InsertProject> = {
+    accountName,
+    extractionStatus: 'completed',
+  };
+  
+  const stakeholders: Partial<InsertStakeholder>[] = [];
+  const milestones: Partial<InsertMilestone>[] = [];
+
+  let currentSection = '';
+  let sectionContent: string[] = [];
+  let inStakeholdersTable = false;
+  let inMilestonesTable = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    
+    if (line.startsWith('# ') && !project.projectName) {
+      project.projectName = line.replace(/^#\s*/, '').trim();
+    }
+    else if (line.startsWith('PWO Number:')) {
+      project.pwoNumber = line.replace('PWO Number:', '').trim();
+    }
+    else if (line.startsWith('Client:')) {
+      project.client = line.replace('Client:', '').trim();
+    }
+    else if (line.startsWith('System Integrator(s):')) {
+      project.systemIntegrator = line.replace('System Integrator(s):', '').trim();
+    }
+    else if (line.startsWith('Project Status:')) {
+      const status = line.replace('Project Status:', '').trim().toLowerCase();
+      project.status = status as any;
+    }
+    else if (line.startsWith('Planned Start Date:')) {
+      project.plannedStartDate = line.replace('Planned Start Date:', '').trim();
+    }
+    else if (line.startsWith('Planned End Date:')) {
+      project.plannedEndDate = line.replace('Planned End Date:', '').trim();
+    }
+    else if (line.startsWith('Planned Duration:')) {
+      project.plannedDuration = line.replace('Planned Duration:', '').trim();
+    }
+    else if (line.startsWith('Estimated Budget:')) {
+      project.budget = line.replace('Estimated Budget:', '').trim();
+    }
+    else if (line.startsWith('## Stakeholders')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'stakeholders';
+      sectionContent = [];
+      inStakeholdersTable = true;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Business Requirements')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'businessRequirements';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Functional Specifications')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'functionalSpecs';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Non-Functional Specifications')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'nonFunctionalSpecs';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Technical Specifications')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'technicalSpecs';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Out of Scope')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'outOfScope';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Assumptions & Dependencies')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'assumptions';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.startsWith('## Milestones & Deliverables')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = 'milestones';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = true;
+    }
+    else if (line.startsWith('##')) {
+      if (currentSection && sectionContent.length > 0) {
+        saveSection(currentSection, sectionContent, project);
+      }
+      currentSection = '';
+      sectionContent = [];
+      inStakeholdersTable = false;
+      inMilestonesTable = false;
+    }
+    else if (line.length > 0) {
+      if (inStakeholdersTable && line.includes('|')) {
+        const stakeholder = parseStakeholderRow(line);
+        if (stakeholder) {
+          stakeholders.push(stakeholder);
+        }
+      }
+      else if (inMilestonesTable && line.includes('|')) {
+        const milestone = parseMilestoneRow(line);
+        if (milestone) {
+          milestones.push(milestone);
+        }
+      }
+      else if (currentSection && !line.startsWith('|')) {
+        sectionContent.push(line);
+      }
+    }
+  }
+
+  if (currentSection && sectionContent.length > 0) {
+    saveSection(currentSection, sectionContent, project);
+  }
+
+  return { project, stakeholders, milestones };
+}
+
+function saveSection(section: string, content: string[], project: Partial<InsertProject>) {
+  const cleanContent = content
+    .map(line => line.replace(/^[-*]\s*/, '').trim())
+    .filter(line => line.length > 0 && !line.startsWith('|'));
+
+  if (cleanContent.length === 0) return;
+
+  switch (section) {
+    case 'businessRequirements':
+      project.businessRequirements = cleanContent;
+      break;
+    case 'functionalSpecs':
+      project.functionalSpecs = cleanContent;
+      break;
+    case 'nonFunctionalSpecs':
+      project.nonFunctionalSpecs = cleanContent;
+      break;
+    case 'technicalSpecs':
+      project.technicalSpecs = cleanContent;
+      break;
+    case 'outOfScope':
+      project.outOfScope = cleanContent;
+      break;
+    case 'assumptions':
+      project.assumptions = cleanContent;
+      break;
+  }
+}
+
+function parseStakeholderRow(line: string): Partial<InsertStakeholder> | null {
+  const parts = line.split('|').map(p => p.trim()).filter(p => p.length > 0);
+  
+  if (parts.length < 4) return null;
+  
+  const firstCol = parts[0].toLowerCase();
+  if (firstCol.includes('org') || firstCol.includes('---') || firstCol === '') {
+    return null;
+  }
+
+  const email = parts[3];
+  if (!email || !email.includes('@')) {
+    return null;
+  }
+
+  return {
+    org: parts[0],
+    name: parts[1],
+    role: parts[2],
+    email: parts[3],
+  };
+}
+
+function parseMilestoneRow(line: string): Partial<InsertMilestone> | null {
+  const parts = line.split('|').map(p => p.trim()).filter(p => p.length > 0);
+  
+  if (parts.length < 6) return null;
+  
+  const firstCol = parts[0].toLowerCase();
+  if (firstCol.includes('milestone') || firstCol.includes('---') || firstCol === '') {
+    return null;
+  }
+
+  const paymentPercent = parseInt(parts[4].replace('%', '').trim()) || 0;
+  
+  if (!parts[0] || !parts[1] || !parts[2] || !parts[3] || !parts[5]) {
+    return null;
+  }
+
+  return {
+    milestone: parts[0],
+    plannedDate: parts[1],
+    acceptanceCriteria: parts[2],
+    owner: parts[3],
+    paymentPercent,
+    amount: parts[5],
+    status: 'pending',
+  };
+}

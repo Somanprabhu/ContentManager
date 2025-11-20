@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, Upload, FileSpreadsheet, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import * as XLSX from "xlsx";
 
 export default function UploadEmployees() {
   const [, params] = useRoute("/dxc-apm/:account/admin/upload-employees");
@@ -20,37 +21,105 @@ export default function UploadEmployees() {
 
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
-      const reader = new FileReader();
       return new Promise((resolve, reject) => {
+        const reader = new FileReader();
         reader.onload = async (e) => {
           try {
-            const text = e.target?.result as string;
-            const lines = text.split("\n");
-            const headers = lines[0].split(",").map((h) => h.trim());
+            const data = e.target?.result;
+            const workbook = XLSX.read(data, { type: "array" });
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            
+            // Get headers from the first row to validate
+            const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+            const headers: string[] = [];
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+              const address = XLSX.utils.encode_cell({ r: range.s.r, c: C });
+              const cell = worksheet[address];
+              if (cell && cell.v) {
+                headers.push(String(cell.v));
+              }
+            }
+            
+            // Validate required headers are present
+            const normalizeHeader = (h: string) => h.toLowerCase().replace(/\s+/g, "").replace(/_/g, "");
+            const normalizedHeaders = headers.map(normalizeHeader);
+            
+            const hasEmployeeId = normalizedHeaders.some(h => 
+              h === "employeeid" || h === "empid" || h === "id"
+            );
+            const hasName = normalizedHeaders.some(h => 
+              h === "name" || h === "fullname" || h === "employeename"
+            );
+            const hasEmail = normalizedHeaders.some(h => 
+              h === "email" || h === "emailaddress"
+            );
+            const hasRole = normalizedHeaders.some(h => 
+              h === "role" || h === "jobtitle" || h === "position"
+            );
+            
+            if (!hasEmployeeId || !hasName || !hasEmail || !hasRole) {
+              const missing = [];
+              if (!hasEmployeeId) missing.push("employeeId (or EmpId, ID)");
+              if (!hasName) missing.push("name (or Full Name)");
+              if (!hasEmail) missing.push("email (or Email Address)");
+              if (!hasRole) missing.push("role (or Job Title, Position)");
+              throw new Error(`Missing required columns: ${missing.join(", ")}`);
+            }
+            
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
 
-            const employees = lines.slice(1).filter(line => line.trim()).map((line) => {
-              const values = line.split(",").map((v) => v.trim());
-              const employee: any = {};
-              
-              headers.forEach((header, index) => {
-                const key = header.toLowerCase().replace(/\s+/g, "");
-                const value = values[index]?.replace(/^"|"$/g, "");
+            const employees = jsonData
+              .map((row: any) => {
+                const employee: any = {};
                 
-                if (key === "employeeid") employee.employeeId = value;
-                else if (key === "name") employee.name = value;
-                else if (key === "email") employee.email = value;
-                else if (key === "role") employee.role = value;
-                else if (key === "department") employee.department = value;
-                else if (key === "location") employee.location = value;
-                else if (key === "availability") employee.availability = value || "available";
-                else if (key === "experienceyears") employee.experienceYears = parseInt(value) || 0;
-                else if (key === "costperhour") employee.costPerHour = value;
-                else if (key === "phonenumber") employee.phoneNumber = value;
-                else if (key === "skills") employee.skills = value ? value.split(";").map(s => s.trim()) : [];
+                // Map columns with flexible header matching
+                Object.keys(row).forEach((header) => {
+                  const key = normalizeHeader(header);
+                  const value = row[header];
+                  
+                  if (!value || value === "") return; // Skip empty values
+                  
+                  if (key === "employeeid" || key === "empid" || key === "id") {
+                    employee.employeeId = String(value);
+                  } else if (key === "name" || key === "fullname" || key === "employeename") {
+                    employee.name = String(value);
+                  } else if (key === "email" || key === "emailaddress") {
+                    employee.email = String(value);
+                  } else if (key === "role" || key === "jobtitle" || key === "position") {
+                    employee.role = String(value);
+                  } else if (key === "department" || key === "dept") {
+                    employee.department = String(value);
+                  } else if (key === "location" || key === "office") {
+                    employee.location = String(value);
+                  } else if (key === "availability" || key === "status") {
+                    employee.availability = String(value);
+                  } else if (key === "experienceyears" || key === "experience" || key === "yearsofexperience") {
+                    const parsed = parseInt(value);
+                    if (!isNaN(parsed)) employee.experienceYears = parsed;
+                  } else if (key === "costperhour" || key === "cost" || key === "rate" || key === "hourlyrate") {
+                    employee.costPerHour = String(value);
+                  } else if (key === "phonenumber" || key === "phone" || key === "mobile" || key === "contact") {
+                    employee.phoneNumber = String(value);
+                  } else if (key === "skills" || key === "skillset" || key === "expertise") {
+                    employee.skills = String(value).split(/[;,]/).map(s => s.trim()).filter(Boolean);
+                  }
+                });
+                
+                return employee;
+              })
+              // Filter out empty rows and rows missing required fields
+              .filter((employee: any) => {
+                return employee.employeeId && 
+                       employee.name && 
+                       employee.email && 
+                       employee.role;
               });
-              
-              return employee;
-            });
+            
+            // Validate we have at least one valid employee
+            if (employees.length === 0) {
+              throw new Error("No valid employee rows found. Please ensure rows have data in all required columns.");
+            }
 
             const result = await apiRequest("POST", "/api/employees/bulk", {
               employees,
@@ -62,7 +131,7 @@ export default function UploadEmployees() {
           }
         };
         reader.onerror = () => reject(new Error("Failed to read file"));
-        reader.readAsText(file);
+        reader.readAsArrayBuffer(file);
       });
     },
     onSuccess: (data: any) => {
@@ -76,10 +145,26 @@ export default function UploadEmployees() {
         description: `Created ${data.created} employees, skipped ${data.skipped} duplicates`,
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      let errorMessage = "Failed to upload employee data";
+      
+      if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.error) {
+        errorMessage = error.error;
+      }
+      
+      // If there are details about which rows failed, include them
+      if (error?.details && Array.isArray(error.details)) {
+        errorMessage += "\n\nDetails:\n" + error.details.slice(0, 5).join("\n");
+        if (error.details.length > 5) {
+          errorMessage += `\n... and ${error.details.length - 5} more issues`;
+        }
+      }
+      
       toast({
         title: "Upload Failed",
-        description: "Failed to upload employee data",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -87,13 +172,13 @@ export default function UploadEmployees() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && file.name.endsWith(".csv")) {
+    if (file && (file.name.endsWith(".csv") || file.name.endsWith(".xlsx") || file.name.endsWith(".xls"))) {
       setSelectedFile(file);
       setUploadStatus(null);
     } else {
       toast({
         title: "Invalid File",
-        description: "Please select a CSV file",
+        description: "Please select a CSV or Excel file (.csv, .xlsx, .xls)",
         variant: "destructive",
       });
     }
@@ -118,7 +203,7 @@ export default function UploadEmployees() {
             Upload Employee Data
           </h1>
           <p className="text-muted-foreground mt-1">
-            Upload CSV file with employee information
+            Upload CSV or Excel file with employee information
           </p>
         </div>
       </div>
@@ -136,7 +221,7 @@ export default function UploadEmployees() {
               <FileSpreadsheet className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
               <input
                 type="file"
-                accept=".csv"
+                accept=".csv,.xlsx,.xls"
                 onChange={handleFileChange}
                 className="hidden"
                 id="file-upload"
@@ -147,7 +232,7 @@ export default function UploadEmployees() {
                 className="cursor-pointer"
               >
                 <Button asChild>
-                  <span>Select CSV File</span>
+                  <span>Select CSV or Excel File</span>
                 </Button>
               </label>
               {selectedFile && (
@@ -198,28 +283,32 @@ export default function UploadEmployees() {
 
         <Card>
           <CardHeader>
-            <CardTitle>CSV Format Requirements</CardTitle>
+            <CardTitle>File Format Requirements</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
+              <p className="font-medium mb-2">Supported Formats:</p>
+              <p className="text-sm text-muted-foreground">CSV (.csv), Excel (.xlsx, .xls)</p>
+            </div>
+            <div>
               <p className="font-medium mb-2">Required Columns:</p>
               <ul className="space-y-1 text-sm text-muted-foreground">
-                <li>• employeeId - Unique identifier</li>
-                <li>• name - Full name</li>
-                <li>• email - Email address</li>
-                <li>• role - Job role/title</li>
+                <li>• employeeId (or EmpId, ID) - Unique identifier</li>
+                <li>• name (or Full Name, Employee Name) - Full name</li>
+                <li>• email (or Email Address) - Email address</li>
+                <li>• role (or Job Title, Position) - Job role/title</li>
               </ul>
             </div>
             <div>
               <p className="font-medium mb-2">Optional Columns:</p>
               <ul className="space-y-1 text-sm text-muted-foreground">
-                <li>• department</li>
-                <li>• location</li>
-                <li>• availability (available, partially-available, allocated, unavailable)</li>
-                <li>• experienceYears (number)</li>
-                <li>• costPerHour</li>
-                <li>• phoneNumber</li>
-                <li>• skills (semicolon-separated)</li>
+                <li>• department (or Dept)</li>
+                <li>• location (or Office)</li>
+                <li>• availability (or Status)</li>
+                <li>• experienceYears (or Experience, Years of Experience)</li>
+                <li>• costPerHour (or Cost, Rate, Hourly Rate)</li>
+                <li>• phoneNumber (or Phone, Mobile, Contact)</li>
+                <li>• skills (or Skillset, Expertise) - semicolon or comma separated</li>
               </ul>
             </div>
             <div className="p-3 bg-muted rounded text-xs font-mono overflow-x-auto">
